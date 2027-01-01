@@ -24,6 +24,14 @@ the prefix's `include/` and `lib/`. Nothing at run time needs Python, HDF5
 or a data file: the rate tables are compiled into the library.
 `grackle_data_file` is accepted and ignored.
 
+To hand the library to someone without dengo or Python, write a standalone
+source tarball instead (Makefile, smoke test and its own README, from
+`standalone/`):
+
+```bash
+uv run python -m dengo.grackle_shim --source-dist dist/dengo-grackle.tar.gz
+```
+
 ## Scope
 
 This covers Grackle's `primordial_chemistry = 2` network: HI, HII, HeI,

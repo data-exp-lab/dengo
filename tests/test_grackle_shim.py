@@ -232,3 +232,18 @@ def test_error_tolerance_from_environment(shim, primordial_solver, tmp_path):
     for g in FIELDS:
         np.testing.assert_array_equal(res["%s_density1" % g], ref[g], err_msg=g)
 
+
+
+def test_source_dist_builds_without_dengo(tmp_path):
+    """The standalone tarball builds and runs with make and a compiler."""
+    import tarfile
+    from dengo.grackle_shim import write_source_dist
+    path = write_source_dist(str(tmp_path / "dengo-grackle.tar.gz"))
+    with tarfile.open(path) as tar:
+        tar.extractall(tmp_path)
+    root = tmp_path / "dengo-grackle"
+    out = subprocess.run(["make", "-j4", "-C", str(root), "check", "install"],
+                         capture_output=True, text=True)
+    assert out.returncode == 0, out.stdout + out.stderr
+    assert "check: OK" in out.stdout
+    assert (root / "install" / "lib" / "libgrackle.so").exists()

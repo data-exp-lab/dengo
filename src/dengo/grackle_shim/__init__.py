@@ -221,16 +221,58 @@ def build(prefix, use_openmp=None, shared=True, static=True):
     return built
 
 
+def write_source_dist(path):
+    """Write a self-contained source tarball (generated C++, Grackle's
+    headers, a Makefile, a smoke test and a README) that builds the library with just a C++ compiler: no Python,
+    no dengo. `path` is the .tar.gz to write; returns its absolute path."""
+    import tarfile
+    import tempfile
+    path = os.path.abspath(path)
+    top = os.path.basename(path)
+    for ext in (".tar.gz", ".tgz"):
+        if top.endswith(ext):
+            top = top[:-len(ext)]
+            break
+    else:
+        raise ValueError("source distribution must be named *.tar.gz or *.tgz: %s" % path)
+    with tempfile.TemporaryDirectory() as tmp:
+        root = os.path.join(tmp, top)
+        shutil.copytree(os.path.join(_HERE, "standalone"), root)
+        shutil.copytree(os.path.join(_VENDOR, "include"), os.path.join(root, "include"),
+                        ignore=shutil.ignore_patterns("*.in"))
+        _write_grackle_float(os.path.join(root, "include"))
+        shutil.copy(os.path.join(_VENDOR, "LICENSE"), os.path.join(root, "GRACKLE_LICENSE"))
+        dengo_license = os.path.join(_HERE, "..", "..", "..", "LICENSE.txt")
+        if os.path.exists(dengo_license):   # source checkout
+            shutil.copy(dengo_license, root)
+        with np.errstate(all="ignore"):   # overflow at the table edges is expected
+            generate_sources(os.path.join(root, "src"))
+        # The tables are compiled in; the data file is for the C API alone.
+        os.remove(os.path.join(root, "src", "%s_tables.bin" % SOLVER))
+        with open(os.path.join(root, "VERSION"), "w") as f:
+            f.write("%s (Grackle %s API)\n" % (_dengo_version(), GRACKLE_API_VERSION))
+        with tarfile.open(path, "w:gz") as tar:
+            tar.add(root, arcname=top)
+    return path
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(
         prog="python -m dengo.grackle_shim",
         description="Build a Grackle-API-compatible libgrackle backed by dengo's "
                     "primordial chemistry network.")
-    parser.add_argument("--prefix", required=True, help="install prefix (include/, lib/, share/)")
+    target = parser.add_mutually_exclusive_group(required=True)
+    target.add_argument("--prefix", help="install prefix (include/, lib/, share/)")
+    target.add_argument("--source-dist", metavar="FILE.tar.gz",
+                        help="instead of building, write a standalone source tarball "
+                             "that needs only make and a C++ compiler")
     parser.add_argument("--no-openmp", action="store_true", help="build without OpenMP")
     parser.add_argument("--no-shared", action="store_true", help="skip libgrackle.so")
     parser.add_argument("--no-static", action="store_true", help="skip libgrackle.a")
     args = parser.parse_args(argv)
+    if args.source_dist:
+        print("wrote %s" % write_source_dist(args.source_dist))
+        return
     built = build(args.prefix, use_openmp=False if args.no_openmp else None,
                   shared=not args.no_shared, static=not args.no_static)
     print("dengo-grackle built in %s" % built["prefix"])
