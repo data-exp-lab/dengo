@@ -8,10 +8,10 @@ network.
 
 ## Status
 
-This is a from-the-ground-up modernization of a much older codebase (see
-`NOTES.md` for the full, dated log of what changed and why — including a
-couple of serious, previously-silent physics/correctness bugs found and
-fixed along the way). What's actively supported and tested right now:
+This is a from-the-ground-up modernization of a much older codebase.
+[`DESIGN.md`](DESIGN.md) is a one-page guide to how it fits together;
+`NOTES.md` is the long historical log. What's actively supported and
+tested right now:
 
 - The Python-level network-definition API (`Species`, `Reaction`,
   `CoolingAction`, `ChemicalNetwork` in `dengo/reaction_classes.py` and
@@ -38,6 +38,12 @@ fixed along the way). What's actively supported and tested right now:
   parameter — see `k13`/`k22` in `primordial_rates.py`). Extending this
   to a general, cleanly-named per-reaction mechanism is the natural next
   step, not yet done (see `NOTES.md`).
+- **Use from simulation codes:** a generated C API that works on 3D grids
+  (`ChemicalNetwork.write_c_api()`), and **dengo-grackle**, a drop-in
+  `libgrackle` (Grackle 3.4.1 API, `primordial_chemistry = 2` only) that
+  unmodified Enzo can link. See
+  [`src/dengo/grackle_shim/README.md`](src/dengo/grackle_shim/README.md)
+  for building it, its limits and how it compares with Grackle.
 - `dengo.grackle_compat`: a Grackle-API-compatible shim (`chemistry_data`/
   `FluidContainer`, matching Grackle's own field names/units convention)
   over this same primordial network, so code written against gracklepy
